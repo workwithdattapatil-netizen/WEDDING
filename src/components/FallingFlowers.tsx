@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import './FallingFlowers.css'
 
-const FLOWER_GLYPHS = ['❀', '✿', '❁', '✾', '🌸', '🌼']
+const FLOWER_GLYPHS = ['❀', '✿', '❁', '✾', '🌸']
 const PETAL_COLORS = ['#b8860b', '#6b2737', '#d4af37', '#e8d49a', '#c0392b']
 const FLOWER_COUNT = 16
 const PETAL_COUNT = 14

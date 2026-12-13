@@ -1,25 +1,34 @@
+import type { GuestSide } from './GuestSidePrompt'
+import { useLang } from '../i18n'
 import './Footer.css'
 
-const Footer = () => {
+type Props = {
+  guestSide: GuestSide | null
+  dateRevealed: boolean
+}
+
+const Footer = ({ guestSide, dateRevealed }: Props) => {
+  const { t } = useLang()
+
   return (
     <footer className="footer">
       <div className="footer-ornament">❦</div>
 
-      <h3 className="footer-couple">Dattatray &amp; Pooja</h3>
-      <p className="footer-date">15 · 02 · 2027</p>
+      <h3 className="footer-couple">{t.couple(guestSide === 'bride')}</h3>
+      <p className="footer-date">{dateRevealed ? t.footerDate : '✦ · ✦ · ✦'}</p>
 
       <div className="footer-divider">
         <span className="footer-divider-icon">✦</span>
       </div>
 
       <p className="footer-thanks">
-        With love and gratitude,
+        {t.footerThanks1}
         <br />
-        we await your blessings on our special day.
+        {t.footerThanks2}
       </p>
 
       <p className="footer-credit">
-        Designed with <span className="heart">♥</span> by Datta
+        {t.footerCredit} <span className="heart">♥</span> {t.footerCreditBy}
       </p>
     </footer>
   )

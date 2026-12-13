@@ -81,6 +81,11 @@
   }
 }
 
+/* When "Number of guests" is hidden (declined), let "Attending?" use the full width */
+.rsvp-row > :only-child {
+  grid-column: 1 / -1;
+}
+
 .rsvp-error {
   font-family: var(--serif);
   font-style: italic;
@@ -197,4 +202,18 @@
   font-family: var(--script);
   font-size: clamp(22px, 3vw, 28px);
   color: var(--maroon);
+}
+
+.rsvp-another {
+  margin-top: 20px;
+  font-size: 14px;
+  letter-spacing: 1px;
+  color: var(--maroon);
+  border-bottom: 1px solid var(--gold);
+  padding: 0 0 2px;
+}
+
+.rsvp-another:hover,
+.rsvp-another:focus-visible {
+  color: var(--gold);
 }

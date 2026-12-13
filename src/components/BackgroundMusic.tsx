@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useLang } from '../i18n'
 import './BackgroundMusic.css'
 
 const VIDEO_ID = '-2w18bd-ZQ4'
@@ -12,10 +13,26 @@ declare global {
 }
 
 const BackgroundMusic = () => {
+  const { t } = useLang()
   const playerRef = useRef<any>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
   const [muted, setMuted] = useState(true)
   const [ready, setReady] = useState(false)
+  // Set once the guest has tapped, so music can start even if the player loads after the tap
+  const wantsSound = useRef(false)
+
+  const startSound = () => {
+    const player = playerRef.current
+    if (!player) return
+    try {
+      player.unMute()
+      player.setVolume(60)
+      player.playVideo()
+      setMuted(false)
+    } catch {
+      /* noop */
+    }
+  }
 
   useEffect(() => {
     const createPlayer = () => {
@@ -72,47 +89,35 @@ const BackgroundMusic = () => {
     }
   }, [])
 
+  // Start the music on the guest's first real tap or key press — on a first visit
+  // that is choosing bride's/groom's side. Scrolling doesn't count: phones don't
+  // allow sound from a scroll, so the button would show 🔊 while nothing plays.
   useEffect(() => {
-    if (!ready) return
-    const unmuteOnInteract = () => {
-      const player = playerRef.current
-      if (!player) return
-      try {
-        player.unMute()
-        player.setVolume(60)
-        player.playVideo()
-        setMuted(false)
-      } catch {
-        /* noop */
-      }
+    if (!ready || !wantsSound.current) return
+    startSound()
+  }, [ready])
+
+  useEffect(() => {
+    const events: Array<keyof DocumentEventMap> = ['click', 'touchend', 'keydown']
+    const removeListeners = () => {
+      events.forEach((e) => window.removeEventListener(e, onFirstInteract, true))
+    }
+    const onFirstInteract = (e: Event) => {
+      // Don't start the music when the guest's first tap is the mute button itself
+      if ((e.target as Element | null)?.closest?.('.bg-music-toggle')) return
+      wantsSound.current = true
+      if (playerRef.current?.unMute) startSound()
       removeListeners()
     }
-    const events: Array<keyof DocumentEventMap> = [
-      'pointerdown',
-      'click',
-      'touchstart',
-      'keydown',
-      'scroll',
-    ]
-    const removeListeners = () => {
-      events.forEach((e) =>
-        window.removeEventListener(e, unmuteOnInteract, true),
-      )
-    }
-    events.forEach((e) =>
-      window.addEventListener(e, unmuteOnInteract, { capture: true, once: false }),
-    )
+    events.forEach((e) => window.addEventListener(e, onFirstInteract, true))
     return removeListeners
-  }, [ready])
+  }, [])
 
   const toggleMute = () => {
     const player = playerRef.current
     if (!player || !ready) return
     if (muted) {
-      player.unMute()
-      player.setVolume(60)
-      player.playVideo()
-      setMuted(false)
+      startSound()
     } else {
       player.mute()
       setMuted(true)
@@ -128,8 +133,8 @@ const BackgroundMusic = () => {
         type="button"
         className="bg-music-toggle"
         onClick={toggleMute}
-        aria-label={muted ? 'Unmute background music' : 'Mute background music'}
-        title={muted ? 'Unmute music' : 'Mute music'}
+        aria-label={muted ? t.unmuteMusic : t.muteMusic}
+        title={muted ? t.unmuteMusic : t.muteMusic}
       >
         {muted ? '🔇' : '🔊'}
       </button>

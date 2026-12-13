@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLang } from '../i18n'
 import './SaveTheDate.css'
 
 const WEDDING_DATE = new Date('2027-02-15T11:23:00+05:30')
+// After midnight IST the "Today is the day" message becomes a thank-you
+const DAY_AFTER_WEDDING = new Date('2027-02-16T00:00:00+05:30')
 
-const BURST_GLYPHS = ['❀', '✿', '❁', '✾', '🌸', '🌼', '🌺']
+const BURST_GLYPHS = ['❀', '✿', '❁', '✾', '🌸', '🌺']
 
 type Burst = {
   id: number
@@ -67,14 +70,21 @@ type TimeLeft = {
   hours: number
   minutes: number
   seconds: number
+  /** True from the muhurat (15 Feb 2027, 11:23 AM IST) onwards */
+  over: boolean
+  /** True from the day after the wedding onwards */
+  dayAfter: boolean
 }
 
 const computeTimeLeft = (): TimeLeft => {
   const diff = WEDDING_DATE.getTime() - Date.now()
   if (diff <= 0) {
-    return { days: 0, hours: 0, minutes: 0, seconds: 0 }
+    const dayAfter = Date.now() >= DAY_AFTER_WEDDING.getTime()
+    return { days: 0, hours: 0, minutes: 0, seconds: 0, over: true, dayAfter }
   }
   return {
+    over: false,
+    dayAfter: false,
     days: Math.floor(diff / (1000 * 60 * 60 * 24)),
     hours: Math.floor((diff / (1000 * 60 * 60)) % 24),
     minutes: Math.floor((diff / (1000 * 60)) % 60),
@@ -82,16 +92,24 @@ const computeTimeLeft = (): TimeLeft => {
   }
 }
 
-const SaveTheDate = () => {
+type Props = {
+  revealed: boolean
+  onReveal: () => void
+}
+
+const SaveTheDate = ({ revealed, onReveal }: Props) => {
+  const { lang, t } = useLang()
+  const [justRevealed, setJustRevealed] = useState(false)
   const [timeLeft, setTimeLeft] = useState<TimeLeft>(computeTimeLeft())
-  const [revealed, setRevealed] = useState(false)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const isDrawing = useRef(false)
 
   useEffect(() => {
-    const id = setInterval(() => setTimeLeft(computeTimeLeft()), 1000)
+    if (timeLeft.dayAfter) return
+    // Every second while counting down; then once a minute, to switch to the thank-you at midnight
+    const id = setInterval(() => setTimeLeft(computeTimeLeft()), timeLeft.over ? 60_000 : 1000)
     return () => clearInterval(id)
-  }, [])
+  }, [timeLeft.over, timeLeft.dayAfter])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -99,26 +117,73 @@ const SaveTheDate = () => {
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    const dpr = window.devicePixelRatio || 1
-    const rect = canvas.getBoundingClientRect()
-    canvas.width = rect.width * dpr
-    canvas.height = rect.height * dpr
-    ctx.scale(dpr, dpr)
+    let cancelled = false
 
-    const gradient = ctx.createLinearGradient(0, 0, rect.width, rect.height)
-    gradient.addColorStop(0, '#b8860b')
-    gradient.addColorStop(0.5, '#d4af37')
-    gradient.addColorStop(1, '#6b2737')
-    ctx.fillStyle = gradient
-    ctx.fillRect(0, 0, rect.width, rect.height)
+    const draw = () => {
+      if (cancelled) return
+      const dpr = window.devicePixelRatio || 1
+      const rect = canvas.getBoundingClientRect()
+      const w = rect.width
+      const h = rect.height
+      canvas.width = w * dpr
+      canvas.height = h * dpr
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
-    ctx.fillStyle = 'rgba(253, 246, 232, 0.9)'
-    ctx.font = '14px "Cormorant Garamond", serif'
-    ctx.textAlign = 'center'
-    ctx.fillText('✦ scratch the hearts to reveal ✦', rect.width / 2, rect.height / 2 - 8)
-    ctx.font = '24px serif'
-    ctx.fillText('♥ ♥ ♥', rect.width / 2, rect.height / 2 + 22)
-  }, [])
+      // Gold foil base
+      const gradient = ctx.createLinearGradient(0, 0, w, h)
+      gradient.addColorStop(0, '#a8790a')
+      gradient.addColorStop(0.45, '#d4af37')
+      gradient.addColorStop(0.75, '#b8860b')
+      gradient.addColorStop(1, '#6b2737')
+      ctx.fillStyle = gradient
+      ctx.fillRect(0, 0, w, h)
+
+      // Diagonal sheen bands, like light catching foil
+      ctx.save()
+      ctx.globalAlpha = 0.12
+      ctx.fillStyle = '#fffaf0'
+      for (let x = -h; x < w; x += 46) {
+        ctx.beginPath()
+        ctx.moveTo(x, h)
+        ctx.lineTo(x + h, 0)
+        ctx.lineTo(x + h + 14, 0)
+        ctx.lineTo(x + 14, h)
+        ctx.closePath()
+        ctx.fill()
+      }
+      ctx.restore()
+
+      // Inner border
+      ctx.strokeStyle = 'rgba(255, 250, 240, 0.55)'
+      ctx.lineWidth = 1
+      ctx.strokeRect(10.5, 10.5, w - 21, h - 21)
+
+      // Text
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      ctx.shadowColor = 'rgba(74, 26, 37, 0.35)'
+      ctx.shadowBlur = 4
+      ctx.fillStyle = '#fffaf0'
+      ctx.font = t.scratchTitleFont
+      ctx.fillText(t.scratchTitle, w / 2, h / 2 - 10)
+      ctx.font = t.scratchSubtitleFont
+      ctx.fillStyle = 'rgba(255, 250, 240, 0.9)'
+      ctx.fillText(t.scratchSubtitle, w / 2, h / 2 + 26)
+      // Reset so scratching cuts clean circles
+      ctx.shadowColor = 'transparent'
+      ctx.shadowBlur = 0
+    }
+
+    // Draw once the site's fonts are ready, so the card doesn't fall back to a plain system font
+    Promise.all([document.fonts.load(t.scratchTitleFont), document.fonts.load(t.scratchSubtitleFont)])
+      .catch(() => undefined)
+      .then(draw)
+
+    return () => {
+      cancelled = true
+    }
+    // Redrawn in the new language when the guest switches
+  }, [t])
 
   const scratch = (x: number, y: number) => {
     const canvas = canvasRef.current
@@ -140,7 +205,10 @@ const SaveTheDate = () => {
       if (pixels[i] === 0) cleared++
     }
     const ratio = cleared / (pixels.length / 16)
-    if (ratio > 0.45) setRevealed(true)
+    if (ratio > 0.45) {
+      setJustRevealed(true)
+      onReveal()
+    }
   }
 
   const handlePointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
@@ -157,8 +225,8 @@ const SaveTheDate = () => {
 
   return (
     <section className="save-date section">
-      <p className="section-subtitle">Save the Date</p>
-      <h2 className="section-title">Our Big Day</h2>
+      <p className="section-subtitle">{t.saveTheDate}</p>
+      <h2 className="section-title">{t.ourBigDay}</h2>
 
       <div className="divider">
         <span className="divider-icon">✦</span>
@@ -167,9 +235,9 @@ const SaveTheDate = () => {
       <div className="scratch-wrap">
         <div className="scratch-card">
           <div className="scratch-reveal">
-            <p className="date-day">Monday</p>
-            <h3 className="date-main">15th February 2027</h3>
-            <p className="date-sub">Ponda, Goa</p>
+            <p className="date-day">{t.weddingDay}</p>
+            <h3 className="date-main">{t.weddingDate}</h3>
+            <p className="date-sub">{t.weddingPlace}</p>
           </div>
           {!revealed && (
             <canvas
@@ -182,32 +250,45 @@ const SaveTheDate = () => {
             />
           )}
         </div>
-        {revealed && <FlowerBurst />}
+        {/* Burst only when scratched now, not when the reveal was remembered from an earlier visit */}
+        {justRevealed && <FlowerBurst />}
       </div>
 
-      <div className="countdown">
-        <p className="countdown-eyebrow">Counting down to our big day</p>
-        <div className="days-hero">
-          <span className="days-number">{timeLeft.days}</span>
-          <span className="days-label">{timeLeft.days === 1 ? 'day' : 'days'} to go</span>
+      {/* The countdown would give the date away, so show it only after the reveal */}
+      {/* Hidden once the muhurat time arrives — there's nothing left to count down to */}
+      {revealed && !timeLeft.over && (
+        <div className="countdown">
+          <p className="countdown-eyebrow">{t.countdownEyebrow}</p>
+          <div className="days-hero">
+            <span className="days-number">{t.num(timeLeft.days)}</span>
+            <span className="days-label">{t.daysToGo(timeLeft.days)}</span>
+          </div>
+          <div className="hms-row">
+            <div className="hms-item">
+              <span className="hms-number">{t.num(String(timeLeft.hours).padStart(2, '0'))}</span>
+              <span className="hms-label">{t.hours}</span>
+            </div>
+            <span className="hms-sep">:</span>
+            <div className="hms-item">
+              <span className="hms-number">{t.num(String(timeLeft.minutes).padStart(2, '0'))}</span>
+              <span className="hms-label">{t.minutes}</span>
+            </div>
+            <span className="hms-sep">:</span>
+            <div className="hms-item">
+              <span className="hms-number">{t.num(String(timeLeft.seconds).padStart(2, '0'))}</span>
+              <span className="hms-label">{t.seconds}</span>
+            </div>
+          </div>
         </div>
-        <div className="hms-row">
-          <div className="hms-item">
-            <span className="hms-number">{String(timeLeft.hours).padStart(2, '0')}</span>
-            <span className="hms-label">Hours</span>
-          </div>
-          <span className="hms-sep">:</span>
-          <div className="hms-item">
-            <span className="hms-number">{String(timeLeft.minutes).padStart(2, '0')}</span>
-            <span className="hms-label">Min</span>
-          </div>
-          <span className="hms-sep">:</span>
-          <div className="hms-item">
-            <span className="hms-number">{String(timeLeft.seconds).padStart(2, '0')}</span>
-            <span className="hms-label">Sec</span>
-          </div>
+      )}
+
+      {/* Takes the countdown's place from the muhurat onwards */}
+      {revealed && timeLeft.over && (
+        <div className="wedding-message" lang={lang}>
+          <p className="wedding-message-title">{timeLeft.dayAfter ? t.afterTitle : t.todayTitle}</p>
+          <p className="wedding-message-text">{timeLeft.dayAfter ? t.afterText : t.todayText}</p>
         </div>
-      </div>
+      )}
     </section>
   )
 }
