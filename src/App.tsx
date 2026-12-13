@@ -6,6 +6,8 @@ import RSVPForm from './components/RSVPForm'
 import Footer from './components/Footer'
 import FallingFlowers from './components/FallingFlowers'
 import BackgroundMusic from './components/BackgroundMusic'
+import Splash from './components/Splash'
+import TempleFrame, { TempleBackdrop } from './components/TempleFrame'
 import GuestSidePrompt, {
   getGuestSide,
   saveGuestSide,
@@ -40,6 +42,10 @@ function App() {
 
   const closeSidePrompt = useCallback(() => setSidePromptOpen(false), [])
 
+  // Opening mandala screen; the side question waits until it is dismissed
+  const [splashDone, setSplashDone] = useState(false)
+  const finishSplash = useCallback(() => setSplashDone(true), [])
+
   // Sections below the header fade in as the guest scrolls to them
   useRevealOnScroll('.invitation > .section, .invitation > .footer')
 
@@ -54,25 +60,32 @@ function App() {
   }
 
   return (
-    <div className="invitation">
+    <>
+      {!splashDone && <Splash onDone={finishSplash} />}
       <GuestSidePrompt
-        open={sidePromptOpen}
+        open={sidePromptOpen && splashDone}
         onChoose={chooseSide}
         onClose={guestSide ? closeSidePrompt : undefined}
       />
       <LangFab />
       <FallingFlowers />
       <BackgroundMusic />
-      <Header guestSide={guestSide} />
-      <SaveTheDate revealed={dateRevealed} onReveal={revealDate} />
-      <Ceremonies
-        guestSide={guestSide}
-        dateRevealed={dateRevealed}
-        onChangeSide={() => setSidePromptOpen(true)}
-      />
-      <RSVPForm guestSide={guestSide} dateRevealed={dateRevealed} />
-      <Footer guestSide={guestSide} dateRevealed={dateRevealed} />
-    </div>
+      <TempleBackdrop />
+      <main className="arch">
+        <div className="invitation">
+          <Header guestSide={guestSide} />
+          <SaveTheDate revealed={dateRevealed} onReveal={revealDate} />
+          <Ceremonies
+            guestSide={guestSide}
+            dateRevealed={dateRevealed}
+            onChangeSide={() => setSidePromptOpen(true)}
+          />
+          <RSVPForm guestSide={guestSide} dateRevealed={dateRevealed} />
+          <Footer guestSide={guestSide} dateRevealed={dateRevealed} />
+        </div>
+      </main>
+      <TempleFrame />
+    </>
   )
 }
 

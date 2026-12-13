@@ -30,6 +30,7 @@ const en = {
 
   // Header
   ganeshaAlt: 'Lord Ganesha',
+  splashOpen: 'Tap to open the invitation',
   // Line 1 is: blessingsBefore + <em>blessingsGanesha</em> + blessingsAfter
   blessingsBefore: 'With the blessings of ',
   blessingsGanesha: 'Lord Ganesha',
@@ -147,6 +148,7 @@ const mr: Strings = {
   brideParents: 'श्री. उल्हास केसरकर व सौ. प्रियंका केसरकर यांची कन्या',
 
   ganeshaAlt: 'श्री गणेश',
+  splashOpen: 'निमंत्रण उघडण्यासाठी स्पर्श करा',
   blessingsBefore: '',
   blessingsGanesha: 'श्री गणेशाच्या',
   blessingsAfter: ' कृपेने',

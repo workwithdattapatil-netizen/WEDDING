@@ -36,28 +36,6 @@ body {
   scroll-behavior: smooth;
 }
 
-#root {
-  width: 100%;
-  max-width: 720px;
-  margin: 0 auto;
-  background: var(--ivory);
-  box-shadow: 0 0 60px rgba(107, 39, 55, 0.15);
-  min-height: 100vh;
-  position: relative;
-}
-
-@media (min-width: 900px) {
-  #root {
-    max-width: 880px;
-  }
-}
-
-@media (min-width: 1200px) {
-  #root {
-    max-width: 1040px;
-  }
-}
-
 h1,
 h2,
 h3 {

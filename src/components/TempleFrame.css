@@ -1,0 +1,220 @@
+/* ---------- Geometry (mobile first) ----------
+   The arch is a fixed window; its top is a scalloped shape whose height is 30% of its width. */
+:root {
+  --arch-side: 14px;
+  /* Room above the arch for the flower swag and bells */
+  --arch-top: 54px;
+  --arch-w: calc(100vw - 2 * var(--arch-side));
+  --arch-h: calc(var(--arch-w) * 0.3);
+  --arch-bg: #fcf5e8;
+  --corner-w: min(40vw, 190px);
+  --bottom-w: min(50vw, 250px);
+  /* The bottom decorations are drawn at 200 x 190 */
+  --decor-h: calc(var(--bottom-w) * 0.95);
+}
+
+@media (min-width: 700px) {
+  :root {
+    --arch-side: 40px;
+    --arch-top: 16px;
+    --arch-w: min(600px, 100vw - 2 * var(--arch-side));
+    --corner-w: 210px;
+    --bottom-w: 230px;
+  }
+}
+
+/* The page itself never scrolls: only the arch does */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+
+/* ---------- Wall behind everything ---------- */
+.temple-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 12% 8%, rgba(232, 150, 172, 0.22), transparent 38%),
+    radial-gradient(circle at 88% 92%, rgba(232, 150, 172, 0.2), transparent 40%),
+    radial-gradient(ellipse at 50% 50%, #f8ebe0 0%, #f1dccd 75%, #e9cfbd 100%);
+}
+
+.temple-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('../assets/mandala.svg') center / 180px repeat;
+  opacity: 0.09;
+}
+
+/* ---------- The scrolling arch ---------- */
+.arch {
+  position: fixed;
+  top: var(--arch-top);
+  bottom: 0;
+  left: calc(50% - var(--arch-w) / 2);
+  width: var(--arch-w);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  background:
+    radial-gradient(ellipse at 50% 0%, #fffdf7 0%, rgba(255, 253, 247, 0) 60%),
+    var(--arch-bg);
+  /* Scalloped top, straight sides, and a fade where the lamps and lotuses stand */
+  -webkit-mask:
+    url('../assets/decor/arch-mask.svg') top / 100% var(--arch-h) no-repeat,
+    linear-gradient(#000 calc(100% - var(--decor-h) * 0.55), transparent calc(100% - 12px))
+      0 calc(var(--arch-h) - 1px) / 100% calc(100% - var(--arch-h) + 1px) no-repeat;
+  mask:
+    url('../assets/decor/arch-mask.svg') top / 100% var(--arch-h) no-repeat,
+    linear-gradient(#000 calc(100% - var(--decor-h) * 0.55), transparent calc(100% - 12px))
+      0 calc(var(--arch-h) - 1px) / 100% calc(100% - var(--arch-h) + 1px) no-repeat;
+}
+
+.arch::-webkit-scrollbar {
+  display: none;
+}
+
+/* Room at the end so the last lines can scroll clear of the lamps */
+.arch > .invitation {
+  background: transparent;
+  overflow-x: visible;
+  padding-bottom: calc(var(--decor-h) * 0.75);
+}
+
+/* ---------- Fixed frame ---------- */
+.temple-frame {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.temple-border {
+  position: absolute;
+  inset: 5px;
+  border: 1px solid rgba(201, 162, 74, 0.7);
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 3px rgba(255, 248, 236, 0.6), inset 0 0 0 4px rgba(201, 162, 74, 0.35);
+}
+
+/* The outline's viewBox has one unit of padding round the 100 x 30 arch, so the stroke isn't cut off */
+.arch-line {
+  position: absolute;
+  top: calc(var(--arch-top) - var(--arch-h) / 30);
+  left: calc(50% - var(--arch-w) / 2 - var(--arch-w) / 100);
+  width: calc(var(--arch-w) * 1.02);
+  height: calc(var(--arch-h) * 31 / 30);
+  filter: drop-shadow(0 0 3px rgba(201, 162, 74, 0.45));
+}
+
+.arch-sides {
+  position: absolute;
+  top: calc(var(--arch-top) + var(--arch-h) - 1px);
+  bottom: 0;
+  left: calc(50% - var(--arch-w) / 2 - 1px);
+  width: calc(var(--arch-w) + 2px);
+  border-left: 2.2px solid #c9a24a;
+  border-right: 2.2px solid #c9a24a;
+  filter: drop-shadow(0 0 3px rgba(201, 162, 74, 0.45));
+}
+
+/* ---------- Decorations ---------- */
+.decor {
+  position: absolute;
+  height: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.decor-corner {
+  top: 0;
+  width: var(--corner-w);
+  filter: drop-shadow(0 3px 4px rgba(90, 40, 40, 0.18));
+}
+
+.decor-corner--left {
+  left: 0;
+}
+
+.decor-corner--right {
+  right: 0;
+  transform: scaleX(-1);
+}
+
+.decor-bottom {
+  bottom: 0;
+  width: var(--bottom-w);
+  filter: drop-shadow(0 -2px 6px rgba(90, 40, 40, 0.12));
+}
+
+.decor-bottom--left {
+  left: 0;
+}
+
+
+/* Pillar and silk drape only where there's room beside the arch */
+.decor-pillar,
+.decor-drape {
+  display: none;
+}
+
+@media (min-width: 1000px) {
+  .decor-bottom--left {
+    left: calc(50% - var(--arch-w) / 2 - var(--bottom-w) * 0.45);
+  }
+
+
+  .decor-pillar {
+    display: block;
+    bottom: 0;
+    height: min(86vh, 680px);
+    width: auto;
+    left: calc(50% - var(--arch-w) / 2 - min(86vh, 680px) * 0.2 - 40px);
+  }
+
+  .decor-drape {
+    display: block;
+    top: 0;
+    right: 0;
+    height: 100vh;
+    width: auto;
+    opacity: 0.95;
+  }
+}
+
+/* ---------- Content inside the arch ---------- */
+.arch .header {
+  padding-top: calc(var(--arch-h) * 0.38);
+  background: transparent;
+}
+
+.arch .header::before,
+.arch .header::after,
+.arch .floral-corner {
+  display: none;
+}
+
+.arch .section,
+.arch .footer {
+  background: transparent;
+}
+
+.arch .ganesh-mandala {
+  width: clamp(200px, 60vw, 280px);
+}
+
+/* The arch is narrow, so cards stack in one column */
+.arch .timeline {
+  grid-template-columns: 1fr;
+  max-width: 480px;
+}
+
+/* Section dividers sit on the arch colour */
+.arch .invitation > .section::before {
+  background: var(--arch-bg);
+}
