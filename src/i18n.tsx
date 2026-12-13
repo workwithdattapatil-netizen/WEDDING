@@ -71,14 +71,14 @@ const en = {
       name: 'Haldi',
       day: 'Sunday',
       date: '14th February 2027',
-      time: '10:00 AM onwards',
+      time: '9:00 AM onwards',
       venue: 'Patil Residence',
     },
     brideHaldi: {
       name: 'Haldi',
       day: 'Sunday',
       date: '14th February 2027',
-      time: '11:00 AM onwards',
+      time: '10:00 AM onwards',
       venue: 'Kesarkar Residence',
     },
     marriage: {
@@ -185,14 +185,14 @@ const mr: Strings = {
       name: 'हळद',
       day: 'रविवार',
       date: '१४ फेब्रुवारी २०२७',
-      time: 'सकाळी १०:०० पासून',
+      time: 'सकाळी ९:०० पासून',
       venue: 'पाटील निवास',
     },
     brideHaldi: {
       name: 'हळद',
       day: 'रविवार',
       date: '१४ फेब्रुवारी २०२७',
-      time: 'सकाळी ११:०० पासून',
+      time: 'सकाळी १०:०० पासून',
       venue: 'केसरकर निवास',
     },
     marriage: {

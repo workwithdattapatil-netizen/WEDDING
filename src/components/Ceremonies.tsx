@@ -19,14 +19,14 @@ const ceremonies: Ceremony[] = [
   {
     id: 'groomHaldi',
     side: 'groom',
-    start: '2027-02-14T10:00:00+05:30',
+    start: '2027-02-14T09:00:00+05:30',
     durationHours: 3,
     mapUrl: 'https://maps.app.goo.gl/71JS7ABT9pyN22qEA?g_st=ac',
   },
   {
     id: 'brideHaldi',
     side: 'bride',
-    start: '2027-02-14T11:00:00+05:30',
+    start: '2027-02-14T10:00:00+05:30',
     durationHours: 3,
     mapUrl: 'https://maps.app.goo.gl/mxVdpQaZrhtoacwt9',
   },
